@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkShortener Pro - Custom URL Shortener</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-color: #10b981;
+            --error-color: #ef4444;
+            --warning-color: #f59e0b;
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --background-light: #f8fafc;
+            --border-color: #e5e7eb;
+            --shadow-light: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-medium: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --shadow-heavy: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            --border-radius-sm: 8px;
+            --border-radius-md: 12px;
+            --border-radius-lg: 20px;
+            --border-radius-xl: 50px;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--primary-gradient);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><circle cx="200" cy="200" r="3" fill="rgba(255,255,255,0.1)"/><circle cx="800" cy="300" r="2" fill="rgba(255,255,255,0.1)"/><circle cx="400" cy="600" r="4" fill="rgba(255,255,255,0.1)"/><circle cx="700" cy="700" r="2" fill="rgba(255,255,255,0.1)"/><circle cx="100" cy="800" r="3" fill="rgba(255,255,255,0.1)"/><circle cx="900" cy="100" r="2" fill="rgba(255,255,255,0.1)"/></svg>') repeat;
+            animation: float 20s ease-in-out infinite;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow-heavy);
+            padding: 48px;
+            width: 100%;
+            max-width: 580px;
+            text-align: center;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .container:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 32px 64px -12px rgba(0, 0, 0, 0.35);
+        }
+
+        .header {
+            margin-bottom: 40px;
+        }
+
+        .logo {
+            font-size: 3rem;
+            font-weight: 800;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .feature-tags {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+
+        .tag {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .connection-status {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .connection-status.connected {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success-color);
+        }
+
+        .connection-status.disconnected {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--error-color);
+        }
+
+        .input-section {
+            margin-bottom: 32px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .input-label {
+            display: block;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .url-input, .alias-input {
+            width: 100%;
+            padding: 16px 24px;
+            border: 2px solid var(--border-color);
+            border-radius: var(--border-radius-xl);
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+            background: #ffffff;
+            font-family: inherit;
+        }
+
+        .url-input:focus, .alias-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .alias-input {
+            font-family: 'Monaco', 'Consolas', monospace;
+            color: var(--text-primary);
+        }
+
+        .alias-preview {
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: rgba(16, 185, 129, 0.1);
+            border-radius: var(--border-radius-sm);
+            font-size: 0.85rem;
+            color: var(--success-color);
+            font-weight: 500;
+            display: none;
+        }
+
+        .alias-preview.show {
+            display: block;
+        }
+
+        .toggle-section {
+            margin-bottom: 24px;
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--background-light);
+            border-radius: var(--border-radius-md);
+            margin-bottom: 20px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 48px;
+            height: 24px;
+            background: var(--border-color);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch.active {
+            background: #667eea;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-light);
+        }
+
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(24px);
+        }
+
+        .toggle-label {
+            font-weight: 600;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+        .shorten-btn {
+            width: 100%;
+            padding: 18px 24px;
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius-xl);
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .shorten-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .shorten-btn:hover::before {
+            left: 100%;
+        }
+
+        .shorten-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        .shorten-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .shorten-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .shorten-btn:disabled:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .result-container {
+            margin-top: 32px;
+            padding: 24px;
+            background: rgba(16, 185, 129, 0.05);
+            border: 2px solid rgba(16, 185, 129, 0.2);
+            border-radius: var(--border-radius-lg);
+            display: none;
+            position: relative;
+        }
+
+        .result-container.show {
+            display: block;
+            animation: slideInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-title {
+            color: var(--success-color);
+            font-weight: 700;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .url-display {
+            display: flex;
+            align-items: center;
+            background: white;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            border-radius: var(--border-radius-md);
+            padding: 16px 20px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-light);
+        }
+
+        .url-text {
+            flex: 1;
+            text-align: left;
+            word-break: break-all;
+            color: var(--text-primary);
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .copy-btn, .visit-btn {
+            background: var(--success-color);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: var(--border-radius-sm);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            margin-left: 12px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .copy-btn:hover, .visit-btn:hover {
+            background: #059669;
+            transform: translateY(-1px);
+        }
+
+        .copy-btn.copied {
+            background: #667eea;
+        }
+
+        .visit-btn {
+            background: var(--secondary-gradient);
+        }
+
+        .visit-btn:hover {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            filter: brightness(1.1);
+        }
+
+        .original-info {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: var(--border-radius-sm);
+        }
+
+        .original-info strong {
+            color: var(--text-primary);
+        }
+
+        .error-message {
+            color: var(--error-color);
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            padding: 16px;
+            border-radius: var(--border-radius-md);
+            margin-top: 20px;
+            display: none;
+            font-weight: 500;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s linear infinite;
+            margin-right: 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .stats-section {
+            margin-top: 24px;
+            padding: 16px;
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: var(--border-radius-md);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .custom-badge {
+            display: inline-block;
+            background: var(--secondary-gradient);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-left: 8px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 640px) {
+            .container {
+                padding: 32px 24px;
+                margin: 10px;
+            }
+            
+            .logo {
+                font-size: 2.5rem;
+            }
+            
+            .subtitle {
+                font-size: 1rem;
+            }
+            
+            .url-input, .alias-input {
+                padding: 14px 20px;
+            }
+            
+            .shorten-btn {
+                padding: 16px 20px;
+            }
+            
+            .url-display {
+                flex-direction: column;
+                gap: 12px;
+                align-items: stretch;
+            }
+            
+            .copy-btn, .visit-btn {
+                margin-left: 0;
+                width: 100%;
+            }
+            
+            .feature-tags {
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                padding: 24px 16px;
+            }
+            
+            .logo {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="connection-status" id="connectionStatus">Checking...</div>
+        
+        <div class="header">
+            <div class="logo">LinkShortener Pro</div>
+            <p class="subtitle">Transform your URLs with custom aliases and beautiful short links</p>
+            <div class="feature-tags">
+                <span class="tag">Custom Aliases</span>
+                <span class="tag">Analytics Ready</span>
+                <span class="tag">Lightning Fast</span>
+            </div>
+        </div>
+        
+        <div class="input-section">
+            <div class="input-group">
+                <label class="input-label">Enter your URL</label>
+                <input type="text" id="urlInput" class="url-input" placeholder="https://example.com/very-long-url" />
+            </div>
+            
+            <div class="toggle-section">
+                <div class="toggle-container">
+                    <span class="toggle-label">Use Custom Alias</span>
+                    <div class="toggle-switch" id="customToggle">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+                
+                <div class="input-group" id="aliasGroup" style="display: none;">
+                    <label class="input-label">Custom Alias (3-50 characters)</label>
+                    <input type="text" id="aliasInput" class="alias-input" placeholder="my-awesome-link" maxlength="50" />
+                    <div class="alias-preview" id="aliasPreview">
+                        Your custom URL: <strong id="previewUrl"></strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <button id="shortenBtn" class="shorten-btn">
+            Create Short Link
+        </button>
+        
+        <div id="resultContainer" class="result-container">
+            <div class="result-title">
+                Success! Your link is ready
+                <span id="customBadge" class="custom-badge" style="display: none;">Custom</span>
+            </div>
+            <div class="url-display">
+                <div class="url-text" id="shortenedUrl"></div>
+                <button class="copy-btn" id="copyBtn">Copy</button>
+                <button class="visit-btn" id="visitBtn">Visit</button>
+            </div>
+            <div class="original-info">
+                <strong>Original:</strong> <span id="originalUrl"></span>
+            </div>
+        </div>
+        
+        <div id="errorMessage" class="error-message"></div>
+        
+        <div class="stats-section">
+            <div id="statsInfo">Tip: Custom aliases make your links more memorable and professional!</div>
+        </div>
+    </div>
+
+    <script>
+        const urlInput = document.getElementById('urlInput');
+        const aliasInput = document.getElementById('aliasInput');
+        const shortenBtn = document.getElementById('shortenBtn');
+        const resultContainer = document.getElementById('resultContainer');
+        const shortenedUrl = document.getElementById('shortenedUrl');
+        const originalUrl = document.getElementById('originalUrl');
+        const copyBtn = document.getElementById('copyBtn');
+        const visitBtn = document.getElementById('visitBtn');
+        const errorMessage = document.getElementById('errorMessage');
+        const customToggle = document.getElementById('customToggle');
+        const aliasGroup = document.getElementById('aliasGroup');
+        const aliasPreview = document.getElementById('aliasPreview');
+        const previewUrl = document.getElementById('previewUrl');
+        const customBadge = document.getElementById('customBadge');
+        const statsInfo = document.getElementById('statsInfo');
+        const connectionStatus = document.getElementById('connectionStatus');
+
+        // Backend URLs to try
+        const BACKEND_URLS = [
+            'http://localhost:5000',
+            'http://127.0.0.1:5000',
+            'http://0.0.0.0:5000'
+        ];
+        let BACKEND_URL = '';
+        const BASE_URL = window.location.origin;
+
+        let useCustomAlias = false;
+
+        // Initialize
+        checkBackendConnection();
+        updatePreviewUrl();
+
+        // Event listeners
+        customToggle.addEventListener('click', toggleCustomAlias);
+        shortenBtn.addEventListener('click', shortenUrl);
+        urlInput.addEventListener('keypress', handleEnterKey);
+        aliasInput.addEventListener('keypress', handleEnterKey);
+        urlInput.addEventListener('input', hideError);
+        aliasInput.addEventListener('input', handleAliasInput);
+        copyBtn.addEventListener('click', copyToClipboard);
+        visitBtn.addEventListener('click', visitLink);
+
+        async function checkBackendConnection() {
+            connectionStatus.textContent = 'Checking...';
+            connectionStatus.className = 'connection-status';
+            
+            for (const url of BACKEND_URLS) {
+                try {
+                    console.log(`Trying to connect to: ${url}/health`);
+                    const response = await fetch(`${url}/health`, {
+                        method: 'GET',
+                        mode: 'cors',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.status === 'healthy') {
+                            BACKEND_URL = url;
+                            connectionStatus.textContent = 'Connected';
+                            connectionStatus.className = 'connection-status connected';
+                            console.log(`Successfully connected to: ${url}`);
+                            return;
+                        }
+                    }
+                } catch (error) {
+                    console.log(`Failed to connect to ${url}:`, error.message);
+                    continue;
+                }
+            }
+            
+            // If no backend found, try the root endpoint
+            for (const url of BACKEND_URLS) {
+                try {
+                    const response = await fetch(`${url}/`, {
+                        method: 'GET',
+                        mode: 'cors',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                    });
+                    
+                    if (response.ok) {
+                        BACKEND_URL = url;
+                        connectionStatus.textContent = 'Connected';
+                        connectionStatus.className = 'connection-status connected';
+                        console.log(`Successfully connected to: ${url}`);
+                        return;
+                    }
+                } catch (error) {
+                    continue;
+                }
+            }
+            
+            connectionStatus.textContent = 'Backend Offline';
+            connectionStatus.className = 'connection-status disconnected';
+            showError('Cannot connect to backend server. Please make sure the Flask server is running on port 5000.');
+        }
+
+        function toggleCustomAlias() {
+            useCustomAlias = !useCustomAlias;
+            customToggle.classList.toggle('active', useCustomAlias);
+            
+            if (useCustomAlias) {
+                aliasGroup.style.display = 'block';
+                aliasInput.focus();
+            } else {
+                aliasGroup.style.display = 'none';
+                aliasPreview.classList.remove('show');
+            }
+        }
+
+        function handleAliasInput() {
+            const alias = aliasInput.value.trim();
+            if (alias && isValidAlias(alias)) {
+                previewUrl.textContent = `${BASE_URL}/s/${alias}`;
+                aliasPreview.classList.add('show');
+            } else {
+                aliasPreview.classList.remove('show');
+            }
+        }
+
+        function updatePreviewUrl() {
+            previewUrl.textContent = `${BASE_URL}/s/`;
+        }
+
+        function isValidAlias(alias) {
+            return /^[a-zA-Z0-9_-]+$/.test(alias) && alias.length >= 3 && alias.length <= 50;
+        }
+
+        function handleEnterKey(e) {
+            if (e.key === 'Enter') {
+                shortenUrl();
+            }
+        }
+
+        async function shortenUrl() {
+            const url = urlInput.value.trim();
+            const alias = useCustomAlias ? aliasInput.value.trim() : '';
+            
+            if (!BACKEND_URL) {
+                showError('Backend server is not available. Please check the connection.');
+                return;
+            }
+            
+            if (!url) {
+                showError('Please enter a URL to shorten');
+                return;
+            }
+
+            if (useCustomAlias && alias && !isValidAlias(alias)) {
+                showError('Invalid alias. Use 3-50 characters (letters, numbers, hyphens, underscores only)');
+                return;
+            }
+
+            // Show loading state
+            shortenBtn.innerHTML = '<span class="loading"></span>Creating your link...';
+            shortenBtn.disabled = true;
+            hideError();
+            resultContainer.classList.remove('show');
+
+            try {
+                const requestBody = { url: url };
+                if (alias) {
+                    requestBody.alias = alias;
+                }
+
+                console.log('Sending request to:', `${BACKEND_URL}/shorten`);
+                console.log('Request body:', requestBody);
+
+                const response = await fetch(`${BACKEND_URL}/shorten`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                console.log('Response status:', response.status);
+                const data = await response.json();
+                console.log('Response data:', data);
+
+                if (response.ok) {
+                    // Show success result
+                    shortenedUrl.textContent = data.shortened_url;
+                    originalUrl.textContent = data.original_url;
+                    resultContainer.classList.add('show');
+                    
+                    // Show custom badge if it's a custom alias
+                    if (data.is_custom) {
+                        customBadge.style.display = 'inline-block';
+                    } else {
+                        customBadge.style.display = 'none';
+                    }
+                    
+                    // Reset button states
+                    copyBtn.textContent = 'Copy';
+                    copyBtn.classList.remove('copied');
+                    
+                    // Update stats
+                    if (data.is_custom) {
+                        statsInfo.innerHTML = 'Custom alias created successfully! Your personalized link is ready to share.';
+                    } else {
+                        statsInfo.innerHTML = 'Link shortened using TinyURL service. Consider using custom aliases for branded links!';
+                    }
+                    
+                    // Clear inputs if successful
+                    if (alias) {
+                        aliasInput.value = '';
+                        aliasPreview.classList.remove('show');
+                    }
+                } else {
+                    showError(data.error || 'Failed to shorten URL');
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                showError('Network error: Unable to connect to server. Please check if the Flask server is running on port 5000.');
+            }
+
+            // Reset button state
+            shortenBtn.innerHTML = 'Create Short Link';
+            shortenBtn.disabled = false;
+        }
+
+        function copyToClipboard() {
+            const urlText = shortenedUrl.textContent;
+            
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(urlText).then(() => {
+                    copyBtn.textContent = 'Copied!';
+                    copyBtn.classList.add('copied');
+                    setTimeout(() => {
+                        copyBtn.textContent = 'Copy';
+                        copyBtn.classList.remove('copied');
+                    }, 3000);
+                }).catch(() => {
+                    fallbackCopy(urlText);
+                });
+            } else {
+                fallbackCopy(urlText);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-999999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            
+            try {
+                document.execCommand('copy');
+                copyBtn.textContent = 'Copied!';
+                copyBtn.classList.add('copied');
+                setTimeout(() => {
+                    copyBtn.textContent = 'Copy';
+                    copyBtn.classList.remove('copied');
+                }, 3000);
+            } catch (err) {
+                showError('Failed to copy URL to clipboard');
+            }
+            
+            document.body.removeChild(textArea);
+        }
+
+        function visitLink() {
+            const url = shortenedUrl.textContent;
+            if (url) {
+                window.open(url, '_blank');
+            }
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+            console.error('Error:', message);
+        }
+
+        function hideError() {
+            errorMessage.style.display = 'none';
+        }
+
+        // Test backend connection every 30 seconds
+        setInterval(checkBackendConnection, 30000);
+    </script>
+</body>
+</html>
